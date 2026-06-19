@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Category Management Demo</title>
+    <!-- Google Font & Font Awesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background: #f0f4fe; color: #0b1a33; padding: 2rem; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        
+        .card { background: white; border-radius: 32px; padding: 2rem; margin-bottom: 2rem; box-shadow: 0 8px 32px rgba(0,0,0,0.02); border: 1px solid #f0f4fe; }
+        .card h2 { margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.8rem; }
+        .card h2 i { color: #2563eb; }
+        
+        .category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+        .category-chip { background: #f8fafc; border: 2px solid #e9eff6; border-radius: 16px; padding: 0.8rem 1rem; display: flex; align-items: center; gap: 0.7rem; font-weight: 500; font-size: 0.9rem; color: #475569; transition: all 0.2s; }
+        .category-chip i { font-size: 1.1rem; color: #2563eb; min-width: 20px; text-align: center; }
+        .category-chip .badge { background: #e2e8f0; color: #64748b; font-size: 0.6rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 40px; margin-left: auto; }
+        .category-chip.active { background: #2563eb; border-color: #2563eb; color: white; box-shadow: 0 6px 20px rgba(37,99,235,0.2); }
+        .category-chip.active i { color: white; }
+        .category-chip.active .badge { background: rgba(255,255,255,0.2); color: white; }
+        .category-chip .remove-btn { background: #fee2e2; border: none; border-radius: 8px; padding: 0.2rem 0.5rem; color: #dc2626; cursor: pointer; font-size: 0.7rem; transition: 0.15s; margin-left: auto; display: none; }
+        .category-chip:hover .remove-btn { display: block; }
+        .category-chip .remove-btn:hover { background: #fecaca; }
+        
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+        .form-group label { display: block; font-weight: 600; font-size: 0.9rem; color: #1e293b; margin-bottom: 0.4rem; }
+        .form-group input, .form-group select { width: 100%; padding: 0.8rem 1.2rem; border: 1.5px solid #e2e8f0; border-radius: 16px; font-size: 0.95rem; font-family: 'Inter', sans-serif; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37,99,235,0.06); }
+        
+        .btn { padding: 0.8rem 2rem; border: none; border-radius: 60px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-primary { background: #2563eb; color: white; box-shadow: 0 4px 16px rgba(37,99,235,0.2); }
+        .btn-primary:hover { background: #1d4ed8; transform: scale(1.02); }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-outline { background: transparent; color: #475569; border: 1.5px solid #e2e8f0; }
+        .btn-outline:hover { background: #f8fafc; }
+        
+        .btn-group { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .code-output { background: #0b1a33; color: #e2e8f0; padding: 1.5rem; border-radius: 16px; overflow-x: auto; font-size: 0.85rem; font-family: 'Courier New', monospace; margin-top: 1rem; }
+        .toast { position: fixed; bottom: 2rem; right: 2rem; background: #0b1a33; color: white; padding: 1rem 1.8rem; border-radius: 60px; font-weight: 600; box-shadow: 0 8px 32px rgba(0,0,0,0.15); transform: translateY(120px); opacity: 0; transition: all 0.3s ease; z-index: 999; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        
+        @media (max-width: 680px) {
+            .form-row { grid-template-columns: 1fr; }
+            .category-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Category Management Card -->
+        <div class="card">
+            <h2><i class="fas fa-tags"></i> Category Management</h2>
+            
+            <!-- Current Categories -->
+            <div class="category-grid" id="categoryGrid">
+                <!-- Categories will be rendered here -->
+            </div>
+            
+            <!-- Add Category Form -->
+            <div style="background: #f8fafc; border-radius: 20px; padding: 1.5rem; margin-top: 1rem;">
+                <h3 style="margin-bottom: 1rem; font-size: 1.1rem;"><i class="fas fa-plus-circle" style="color:#2563eb;"></i> Add New Category</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Category Name</label>
+                        <input type="text" id="categoryName" placeholder="e.g. Toys, Sports, etc." />
+                    </div>
+                    <div class="form-group">
+                        <label>Icon (Font Awesome)</label>
+                        <input type="text" id="categoryIcon" placeholder="e.g. fa-gamepad, fa-futbol" value="fa-tag" />
+                        <div style="font-size:0.8rem; color:#94a3b8; margin-top:0.3rem;">Find icons at <a href="https://fontawesome.com/icons" target="_blank" style="color:#2563eb;">fontawesome.com</a></div>
+                    </div>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="addCategoryBtn"><i class="fas fa-plus"></i> Add Category</button>
+                    <button class="btn btn-outline" id="resetCategoriesBtn"><i class="fas fa-undo"></i> Reset to Default</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Products Display Card -->
+        <div class="card">
+            <h2><i class="fas fa-cube"></i> Products by Category</h2>
+            <div id="productCountDisplay" style="margin-bottom: 1rem; font-size: 0.9rem; color: #64748b;">
+                Total Products: <strong id="totalProducts">0</strong>
+            </div>
+            <div class="product-grid" id="productGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1.5rem;">
+                <!-- Products will be rendered here -->
+            </div>
+        </div>
+
+        <!-- Category Configuration Code -->
+        <div class="card">
+            <h2><i class="fas fa-code"></i> Category Configuration Code</h2>
+            <p style="color: #64748b; margin-bottom: 1rem;">Copy this code to add categories to your index.html and add-product.html</p>
+            <button class="btn btn-outline" id="copyCategoryConfigBtn" style="margin-bottom: 1rem;"><i class="fas fa-copy"></i> Copy Configuration</button>
+            <div class="code-output" id="categoryConfigCode">
+                // Category configuration will appear here
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">Copied to clipboard!</div>
+
+    <script>
+        (function() {
+            // ===== CATEGORY CONFIGURATION =====
+            // This is the master category list - Add or remove categories here
+            let categories = [
+                { id: 'all', label: 'All', icon: 'fa-grid-2' },
+                { id: 'electronics', label: 'Electronics', icon: 'fa-mobile-screen-button' },
+                { id: 'furniture', label: 'Furniture', icon: 'fa-couch' },
+                { id: 'fashion', label: 'Fashion', icon: 'fa-tshirt' },
+                { id: 'books', label: 'Books', icon: 'fa-book-open' },
+                { id: 'premium', label: 'Premium', icon: 'fa-crown' },
+                { id: 'watches', label: 'Watches', icon: 'fa-watch' }
+            ];
+
+            // ===== PRODUCT DATA =====
+            const products = [
+                { id: 1, title: 'Wireless Studio Pro', category: 'electronics', price: 22000, rating: 4.5, reviews: 142 },
+                { id: 2, title: 'Haven Lounge Chair', category: 'furniture', price: 58000, rating: 4.5, reviews: 37 },
+                { id: 3, title: 'AirFlow Sneakers', category: 'fashion', price: 15000, rating: 5.0, reviews: 213 },
+                { id: 4, title: 'The Silent Patient', category: 'books', price: 2100, rating: 4.8, reviews: 1042 },
+                { id: 5, title: 'Aurora Pendant', category: 'premium', price: 22000, rating: 4.7, reviews: 29 },
+                { id: 6, title: 'Chrono Smart S8', category: 'watches', price: 32000, rating: 5.0, reviews: 89 }
+            ];
+
+            // ===== DOM Refs =====
+            const categoryGrid = document.getElementById('categoryGrid');
+            const productGrid = document.getElementById('productGrid');
+            const totalProducts = document.getElementById('totalProducts');
+            const categoryNameInput = document.getElementById('categoryName');
+            const categoryIconInput = document.getElementById('categoryIcon');
+            const addCategoryBtn = document.getElementById('addCategoryBtn');
+            const resetCategoriesBtn = document.getElementById('resetCategoriesBtn');
+            const copyConfigBtn = document.getElementById('copyCategoryConfigBtn');
+            const categoryConfigCode = document.getElementById('categoryConfigCode');
+
+            // ===== Render Categories =====
+            function renderCategories() {
+                categoryGrid.innerHTML = '';
+                categories.forEach(cat => {
+                    const chip = document.createElement('div');
+                    chip.className = 'category-chip';
+                    if (cat.id === 'all') chip.classList.add('active');
+                    
+                    const productCount = products.filter(p => p.category === cat.id || (cat.id === 'all')).length;
+                    
+                    chip.innerHTML = `
+                        <i class="fas ${cat.icon}"></i>
+                        <span class="chip-label">${cat.label}</span>
+                        <span class="badge">${productCount}</span>
+                        ${cat.id !== 'all' ? `<button class="remove-btn" data-id="${cat.id}"><i class="fas fa-times"></i></button>` : ''}
+                    `;
+                    
+                    // Click to filter products
+                    chip.addEventListener('click', function(e) {
+                        if (e.target.closest('.remove-btn')) return;
+                        document.querySelectorAll('.category-chip').forEach(c => c.classList.remove('active'));
+                        this.classList.add('active');
+                        const categoryId = this.querySelector('.remove-btn') ? 
+                            this.querySelector('.remove-btn').dataset.id : 'all';
+                        renderProducts(categoryId);
+                    });
+                    
+                    // Remove category
+                    const removeBtn = chip.querySelector('.remove-btn');
+                    if (removeBtn) {
+                        removeBtn.addEventListener('click', function(e) {
+                            e.stopPropagation();
+                            const id = this.dataset.id;
+                            removeCategory(id);
+                        });
+                    }
+                    
+                    categoryGrid.appendChild(chip);
+                });
+                
+                updateCategoryConfigCode();
+                renderProducts('all');
+            }
+
+            // ===== Render Products =====
+            function renderProducts(categoryId = 'all') {
+                let filtered = products;
+                if (categoryId !== 'all') {
+                    filtered = products.filter(p => p.category === categoryId);
+                }
+                
+                productGrid.innerHTML = '';
+                totalProducts.textContent = products.length;
+                
+                if (filtered.length === 0) {
+                    productGrid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:3rem; color:#94a3b8;">No products in this category</div>`;
+                    return;
+                }
+                
+                filtered.forEach(p => {
+                    const card = document.createElement('div');
+                    card.style.cssText = 'background:white; border-radius:20px; padding:1.2rem; border:1px solid #f0f4fe;';
+                    card.innerHTML = `
+                        <h4 style="margin-bottom:0.3rem;">${p.title}</h4>
+                        <div style="font-size:0.75rem; color:#64748b; text-transform:uppercase;">${p.category}</div>
+                        <div style="font-weight:800; font-size:1.3rem; margin-top:0.5rem;">৳${p.price.toLocaleString()}</div>
+                        <div style="color:#f59e0b; font-size:0.85rem;">${'★'.repeat(Math.floor(p.rating))}${p.rating % 1 >= 0.5 ? '½' : ''} (${p.reviews})</div>
+                    `;
+                    productGrid.appendChild(card);
+                });
+            }
+
+            // ===== Add Category =====
+            function addCategory() {
+                const name = categoryNameInput.value.trim();
+                const icon = categoryIconInput.value.trim() || 'fa-tag';
+                
+                if (!name) {
+                    alert('Please enter a category name.');
+                    return;
+                }
+                
+                // Check if category already exists
+                if (categories.some(c => c.label.toLowerCase() === name.toLowerCase())) {
+                    alert('Category already exists!');
+                    return;
+                }
+                
+                const id = name.toLowerCase().replace(/\s+/g, '-');
+                categories.push({ id, label: name, icon: icon });
+                
+                categoryNameInput.value = '';
+                categoryIconInput.value = 'fa-tag';
+                
+                renderCategories();
+                showToast(`Category "${name}" added successfully! 🎉`);
+            }
+
+            // ===== Remove Category =====
+            function removeCategory(id) {
+                if (id === 'all') return;
+                
+                const category = categories.find(c => c.id === id);
+                if (!category) return;
+                
+                if (confirm(`Remove category "${category.label}"? Products in this category will not be deleted.`)) {
+                    categories = categories.filter(c => c.id !== id);
+                    renderCategories();
+                    showToast(`Category "${category.label}" removed.`);
+                }
+            }
+
+            // ===== Reset to Default Categories =====
+            function resetCategories() {
+                if (confirm('Reset to default categories? This will remove all custom categories.')) {
+                    categories = [
+                        { id: 'all', label: 'All', icon: 'fa-grid-2' },
+                        { id: 'electronics', label: 'Electronics', icon: 'fa-mobile-screen-button' },
+                        { id: 'furniture', label: 'Furniture', icon: 'fa-couch' },
+                        { id: 'fashion', label: 'Fashion', icon: 'fa-tshirt' },
+                        { id: 'books', label: 'Books', icon: 'fa-book-open' },
+                        { id: 'premium', label: 'Premium', icon: 'fa-crown' },
+                        { id: 'watches', label: 'Watches', icon: 'fa-watch' }
+                    ];
+                    renderCategories();
+                    showToast('Categories reset to default.');
+                }
+            }
+
+            // ===== Update Category Configuration Code =====
+            function updateCategoryConfigCode() {
+                const configCode = `// Category Configuration\nconst categoryConfig = [\n${categories.map(c => 
+                    `    { id: '${c.id}', label: '${c.label}', icon: '${c.icon}' }`
+                ).join(',\n')}\n];`;
+                
+                categoryConfigCode.textContent = configCode;
+            }
+
+            // ===== Copy Category Configuration =====
+            function copyCategoryConfig() {
+                const code = categoryConfigCode.textContent;
+                navigator.clipboard.writeText(code).then(() => {
+                    showToast('Configuration copied to clipboard!');
+                }).catch(() => {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = code;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    showToast('Configuration copied to clipboard!');
+                });
+            }
+
+            // ===== Toast =====
+            function showToast(message) {
+                const toast = document.getElementById('toast');
+                toast.textContent = message;
+                toast.classList.add('show');
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 2500);
+            }
+
+            // ===== Event Listeners =====
+            addCategoryBtn.addEventListener('click', addCategory);
+            resetCategoriesBtn.addEventListener('click', resetCategories);
+            copyConfigBtn.addEventListener('click', copyCategoryConfig);
+            
+            // Enter key on inputs
+            categoryNameInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') addCategory();
+            });
+            categoryIconInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') addCategory();
+            });
+
+            // ===== Initialize =====
+            renderCategories();
+        })();
+    </script>
+</body>
+</html>
